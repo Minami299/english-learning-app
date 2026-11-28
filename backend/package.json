@@ -5,7 +5,8 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "node --watch src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test src/modules/home/home.service.test.js"
   },
   "dependencies": {
     "@supabase/server": "^1.9.2",

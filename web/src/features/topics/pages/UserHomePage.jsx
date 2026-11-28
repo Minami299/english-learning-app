@@ -130,32 +130,7 @@ function RecentSetRow({ set }) {
   );
 }
 
-export default function UserHomePage({
-  setSearchCatalog,
-  createSetModalOpen = false,
-  setCreateSetModalOpen,
-}) {
-  const { user } = useAuthStore();
-  const trackRef = useRef(null);
-  const [loading, setLoading] = useState(true);
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [data, setData] = useState({
-    ownedSets: [],
-    publicSets: [],
-    recentSessions: [],
-    joinedClasses: [],
-    managedClasses: [],
-    boxCounts: [0, 0, 0, 0, 0],
-    dueCount: 0,
-    totalTrackedCards: 0,
-  });
-
-  const [joinCode, setJoinCode] = useState('');
-  const [joining, setJoining] = useState(false);
-  const [copiedCode, setCopiedCode] = useState('');
-  const [joinStatus, setJoinStatus] = useState({ type: '', text: '' });
-
-  // Create study set form state
+function CreateStudySetModal({ open, onClose, onCreated }) {
   const [setTitle, setSetTitle] = useState('');
   const [setDescription, setSetDescription] = useState('');
   const [termLang, setTermLang] = useState('en');
@@ -165,11 +140,24 @@ export default function UserHomePage({
   const [creatingSet, setCreatingSet] = useState(false);
   const [createError, setCreateError] = useState('');
 
-  const closeCreateModal = () => {
+  const handleClose = useCallback(() => {
     if (creatingSet) return;
     setCreateError('');
-    setCreateSetModalOpen?.(false);
-  };
+    onClose?.();
+  }, [creatingSet, onClose]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        handleClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [open, handleClose]);
+
+  if (!open) return null;
 
   const handleCardDraftChange = (key, field, value) => {
     setCardDrafts((prev) =>
@@ -181,7 +169,11 @@ export default function UserHomePage({
   const handleAddCardRow = () => {
     setCardDrafts((prev) => [
       ...prev,
-      { key: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, term: '', definition: '' },
+      {
+        key: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        term: '',
+        definition: '',
+      },
     ]);
   };
 
@@ -191,6 +183,7 @@ export default function UserHomePage({
 
   const handleCreateStudySet = async (e) => {
     e.preventDefault();
+    if (creatingSet) return;
     setCreateError('');
 
     const trimmedTitle = setTitle.trim();
@@ -233,14 +226,274 @@ export default function UserHomePage({
       setDefLang('vi');
       setVisibility('private');
       setCardDrafts(createEmptyCards());
-      setCreateSetModalOpen?.(false);
-      await loadData();
+      onClose?.();
+      await onCreated?.();
     } catch (error) {
       setCreateError(error.message || 'Không thể tạo bộ thẻ lúc này.');
     } finally {
       setCreatingSet(false);
     }
   };
+
+  return (
+    <div
+      className="ql-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-set-title"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+    >
+      <form onSubmit={handleCreateStudySet} className="ql-modal">
+        <div className="ql-modal-header">
+          <h2
+            id="create-set-title"
+            className="font-display"
+            style={{ margin: 0, fontSize: '20px', color: COLORS.graphite }}
+          >
+            Tạo bộ thẻ học mới
+          </h2>
+          <button
+            type="button"
+            aria-label="Đóng"
+            onClick={handleClose}
+            className="ql-icon-btn"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="ql-modal-body">
+          {createError ? (
+            <div className="ht-alert ht-alert-error">
+              <span>{createError}</span>
+            </div>
+          ) : null}
+
+          <div className="ht-field">
+            <label htmlFor="study-set-title" className="ht-label">
+              Tiêu đề bộ thẻ
+            </label>
+            <input
+              id="study-set-title"
+              name="studySetTitle"
+              type="text"
+              maxLength={200}
+              placeholder="Ví dụ: IELTS Vocabulary - Unit 1"
+              value={setTitle}
+              onChange={(e) => {
+                setSetTitle(e.target.value);
+                if (createError) setCreateError('');
+              }}
+              className="ht-input"
+              autoFocus
+            />
+          </div>
+
+          <div className="ht-field">
+            <label htmlFor="study-set-desc" className="ht-label">
+              Mô tả (không bắt buộc)
+            </label>
+            <textarea
+              id="study-set-desc"
+              name="studySetDescription"
+              placeholder="Thêm mô tả ngắn cho bộ thẻ..."
+              value={setDescription}
+              onChange={(e) => setSetDescription(e.target.value)}
+              className="ql-textarea"
+            />
+          </div>
+
+          <div className="ql-create-meta-grid">
+            <div className="ht-field">
+              <label htmlFor="study-set-term-lang" className="ht-label">
+                Ngôn ngữ thuật ngữ
+              </label>
+              <select
+                id="study-set-term-lang"
+                name="termLang"
+                value={termLang}
+                onChange={(e) => setTermLang(e.target.value)}
+                className="ql-select"
+                style={{ height: '42px', borderRadius: '10px' }}
+              >
+                {LANG_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="ht-field">
+              <label htmlFor="study-set-def-lang" className="ht-label">
+                Ngôn ngữ định nghĩa
+              </label>
+              <select
+                id="study-set-def-lang"
+                name="defLang"
+                value={defLang}
+                onChange={(e) => setDefLang(e.target.value)}
+                className="ql-select"
+                style={{ height: '42px', borderRadius: '10px' }}
+              >
+                {LANG_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="ht-field">
+              <label htmlFor="study-set-visibility" className="ht-label">
+                Quyền hiển thị
+              </label>
+              <select
+                id="study-set-visibility"
+                name="visibility"
+                value={visibility}
+                onChange={(e) => setVisibility(e.target.value)}
+                className="ql-select"
+                style={{ height: '42px', borderRadius: '10px' }}
+              >
+                {VISIBILITY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span className="ht-label" style={{ fontSize: '14px' }}>
+                Danh sách thẻ ({cardDrafts.length})
+              </span>
+            </div>
+
+            {cardDrafts.map((card, index) => (
+              <div key={card.key} className="ql-card-editor-row">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: COLORS.muted }}>
+                    Thẻ {index + 1}
+                  </span>
+                  {cardDrafts.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveCardRow(card.key)}
+                      aria-label={`Xóa thẻ ${index + 1}`}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: COLORS.muted,
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        padding: '2px 6px',
+                      }}
+                    >
+                      Xóa
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="ql-card-editor-fields">
+                  <div className="ht-field">
+                    <input
+                      id={`card-term-${index}`}
+                      name={`cardTerm_${index}`}
+                      type="text"
+                      placeholder="Thuật ngữ"
+                      value={card.term}
+                      onChange={(e) =>
+                        handleCardDraftChange(card.key, 'term', e.target.value)
+                      }
+                      className="ht-input"
+                      style={{ height: '42px' }}
+                    />
+                  </div>
+                  <div className="ht-field">
+                    <input
+                      id={`card-def-${index}`}
+                      name={`cardDef_${index}`}
+                      type="text"
+                      placeholder="Định nghĩa"
+                      value={card.definition}
+                      onChange={(e) =>
+                        handleCardDraftChange(card.key, 'definition', e.target.value)
+                      }
+                      className="ht-input"
+                      style={{ height: '42px' }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              onClick={handleAddCardRow}
+              className="ht-btn ht-btn-secondary"
+              style={{ width: '100%', borderStyle: 'dashed', borderRadius: '12px' }}
+            >
+              + Thêm thẻ
+            </button>
+          </div>
+        </div>
+
+        <div className="ql-modal-footer">
+          <button
+            type="button"
+            disabled={creatingSet}
+            onClick={handleClose}
+            className="ht-btn ht-btn-secondary"
+            style={{ minHeight: '40px' }}
+          >
+            Hủy
+          </button>
+          <AppButton
+            type="submit"
+            title="Tạo bộ thẻ"
+            fullWidth={false}
+            loading={creatingSet}
+            style={{ minHeight: '40px', padding: '8px 24px' }}
+          />
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export default function UserHomePage({
+  setSearchCatalog,
+  createSetModalOpen = false,
+  setCreateSetModalOpen,
+}) {
+  const { user } = useAuthStore();
+  const trackRef = useRef(null);
+  const [loading, setLoading] = useState(true);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [data, setData] = useState({
+    ownedSets: [],
+    publicSets: [],
+    recentSessions: [],
+    joinedClasses: [],
+    managedClasses: [],
+    boxCounts: [0, 0, 0, 0, 0],
+    dueCount: 0,
+    totalTrackedCards: 0,
+  });
+
+  const [joinCode, setJoinCode] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [copiedCode, setCopiedCode] = useState('');
+  const [joinStatus, setJoinStatus] = useState({ type: '', text: '' });
 
   const handleCopyCode = (code) => {
     if (!code) return;
@@ -255,7 +508,7 @@ export default function UserHomePage({
     if (!user?.id) return;
     setLoading(true);
     try {
-      const result = await fetchUserHomeData(user.id);
+      const result = await fetchUserHomeData();
       setData(result);
     } catch (error) {
       console.warn('[UserHomePage]', error.message);
@@ -715,235 +968,11 @@ export default function UserHomePage({
         </section>
       ) : null}
 
-      {/* Create Study Set Modal */}
-      {createSetModalOpen ? (
-        <div
-          className="ql-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-set-title"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) closeCreateModal();
-          }}
-        >
-          <form onSubmit={handleCreateStudySet} className="ql-modal">
-            <div className="ql-modal-header">
-              <h2
-                id="create-set-title"
-                className="font-display"
-                style={{ margin: 0, fontSize: '20px', color: COLORS.graphite }}
-              >
-                Tạo bộ thẻ học mới
-              </h2>
-              <button
-                type="button"
-                aria-label="Đóng"
-                onClick={closeCreateModal}
-                className="ql-icon-btn"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </button>
-            </div>
-
-            <div className="ql-modal-body">
-              {createError ? (
-                <div className="ht-alert ht-alert-error">
-                  <span>{createError}</span>
-                </div>
-              ) : null}
-
-              <div className="ht-field">
-                <label htmlFor="study-set-title" className="ht-label">
-                  Tiêu đề bộ thẻ
-                </label>
-                <input
-                  id="study-set-title"
-                  type="text"
-                  maxLength={200}
-                  placeholder="Ví dụ: IELTS Vocabulary - Unit 1"
-                  value={setTitle}
-                  onChange={(e) => {
-                    setSetTitle(e.target.value);
-                    if (createError) setCreateError('');
-                  }}
-                  className="ht-input"
-                  autoFocus
-                />
-              </div>
-
-              <div className="ht-field">
-                <label htmlFor="study-set-desc" className="ht-label">
-                  Mô tả (không bắt buộc)
-                </label>
-                <textarea
-                  id="study-set-desc"
-                  placeholder="Thêm mô tả ngắn cho bộ thẻ..."
-                  value={setDescription}
-                  onChange={(e) => setSetDescription(e.target.value)}
-                  className="ql-textarea"
-                />
-              </div>
-
-              <div className="ql-create-meta-grid">
-                <div className="ht-field">
-                  <label htmlFor="study-set-term-lang" className="ht-label">
-                    Ngôn ngữ thuật ngữ
-                  </label>
-                  <select
-                    id="study-set-term-lang"
-                    value={termLang}
-                    onChange={(e) => setTermLang(e.target.value)}
-                    className="ql-select"
-                    style={{ height: '42px', borderRadius: '10px' }}
-                  >
-                    {LANG_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="ht-field">
-                  <label htmlFor="study-set-def-lang" className="ht-label">
-                    Ngôn ngữ định nghĩa
-                  </label>
-                  <select
-                    id="study-set-def-lang"
-                    value={defLang}
-                    onChange={(e) => setDefLang(e.target.value)}
-                    className="ql-select"
-                    style={{ height: '42px', borderRadius: '10px' }}
-                  >
-                    {LANG_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="ht-field">
-                  <label htmlFor="study-set-visibility" className="ht-label">
-                    Quyền hiển thị
-                  </label>
-                  <select
-                    id="study-set-visibility"
-                    value={visibility}
-                    onChange={(e) => setVisibility(e.target.value)}
-                    className="ql-select"
-                    style={{ height: '42px', borderRadius: '10px' }}
-                  >
-                    {VISIBILITY_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span className="ht-label" style={{ fontSize: '14px' }}>
-                    Danh sách thẻ ({cardDrafts.length})
-                  </span>
-                </div>
-
-                {cardDrafts.map((card, index) => (
-                  <div key={card.key} className="ql-card-editor-row">
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '13px', fontWeight: 700, color: COLORS.muted }}>
-                        Thẻ {index + 1}
-                      </span>
-                      {cardDrafts.length > 1 ? (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveCardRow(card.key)}
-                          aria-label={`Xóa thẻ ${index + 1}`}
-                          style={{
-                            border: 'none',
-                            background: 'transparent',
-                            color: COLORS.muted,
-                            cursor: 'pointer',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            padding: '2px 6px',
-                          }}
-                        >
-                          Xóa
-                        </button>
-                      ) : null}
-                    </div>
-
-                    <div className="ql-card-editor-fields">
-                      <div className="ht-field">
-                        <input
-                          id={`card-term-${index}`}
-                          name={`cardTerm_${index}`}
-                          type="text"
-                          placeholder="Thuật ngữ"
-                          value={card.term}
-                          onChange={(e) =>
-                            handleCardDraftChange(card.key, 'term', e.target.value)
-                          }
-                          className="ht-input"
-                          style={{ height: '42px' }}
-                        />
-                      </div>
-                      <div className="ht-field">
-                        <input
-                          id={`card-def-${index}`}
-                          name={`cardDef_${index}`}
-                          type="text"
-                          placeholder="Định nghĩa"
-                          value={card.definition}
-                          onChange={(e) =>
-                            handleCardDraftChange(card.key, 'definition', e.target.value)
-                          }
-                          className="ht-input"
-                          style={{ height: '42px' }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                <button
-                  type="button"
-                  onClick={handleAddCardRow}
-                  className="ht-btn ht-btn-secondary"
-                  style={{ width: '100%', borderStyle: 'dashed', borderRadius: '12px' }}
-                >
-                  + Thêm thẻ
-                </button>
-              </div>
-            </div>
-
-            <div className="ql-modal-footer">
-              <button
-                type="button"
-                disabled={creatingSet}
-                onClick={closeCreateModal}
-                className="ht-btn ht-btn-secondary"
-                style={{ minHeight: '40px' }}
-              >
-                Hủy
-              </button>
-              <AppButton
-                type="submit"
-                title="Tạo bộ thẻ"
-                fullWidth={false}
-                loading={creatingSet}
-                style={{ minHeight: '40px', padding: '8px 24px' }}
-              />
-            </div>
-          </form>
-        </div>
-      ) : null}
+      <CreateStudySetModal
+        open={createSetModalOpen}
+        onClose={() => setCreateSetModalOpen?.(false)}
+        onCreated={loadData}
+      />
     </>
   );
 }

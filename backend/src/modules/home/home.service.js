@@ -122,6 +122,9 @@ export async function joinClassByCode(userId, code) {
   return cls;
 }
 
+const MAX_CARDS_PER_SET = 500;
+const MAX_CARD_FIELD_LENGTH = 2000;
+
 export async function createStudySet(userId, payload = {}) {
   const title = typeof payload.title === 'string' ? payload.title.trim() : '';
   if (!title || title.length > 200) {
@@ -138,6 +141,12 @@ export async function createStudySet(userId, payload = {}) {
   }
 
   const rawCards = Array.isArray(payload.cards) ? payload.cards : [];
+  if (rawCards.length > MAX_CARDS_PER_SET) {
+    const err = new Error(`Mỗi bộ thẻ chỉ được chứa tối đa ${MAX_CARDS_PER_SET} thẻ.`);
+    err.statusCode = 400;
+    throw err;
+  }
+
   const normalizedCards = [];
 
   for (let i = 0; i < rawCards.length; i += 1) {
@@ -155,6 +164,14 @@ export async function createStudySet(userId, payload = {}) {
 
     if (!term || !definition) {
       const err = new Error(`Thẻ số ${i + 1} cần nhập đủ cả Thuật ngữ và Định nghĩa.`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (term.length > MAX_CARD_FIELD_LENGTH || definition.length > MAX_CARD_FIELD_LENGTH) {
+      const err = new Error(
+        `Thẻ số ${i + 1} vượt quá độ dài tối đa ${MAX_CARD_FIELD_LENGTH} ký tự.`
+      );
       err.statusCode = 400;
       throw err;
     }
@@ -190,7 +207,14 @@ export async function createStudySet(userId, payload = {}) {
       cardCount: createdCards.length,
     };
   } catch (err) {
-    await StudySetModel.deleteById(createdSet.id).catch(() => {});
+    try {
+      await StudySetModel.deleteById(createdSet.id);
+    } catch (rollbackErr) {
+      console.error(
+        `[createStudySet] rollback failed for set ${createdSet.id}:`,
+        rollbackErr
+      );
+    }
     throw err;
   }
 }
