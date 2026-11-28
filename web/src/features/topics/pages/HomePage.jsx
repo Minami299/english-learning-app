@@ -8,7 +8,7 @@ import UserHomePage from './UserHomePage';
 export default function HomePage() {
   const { profile, profileLoading } = useAuthStore();
   const outletCtx = useOutletContext() || {};
-  const { searchQuery = '', setSearchQuery } = outletCtx;
+  const { setSearchCatalog } = outletCtx;
 
   if (profileLoading && !profile) {
     return (
@@ -19,8 +19,8 @@ export default function HomePage() {
   }
 
   if (profile?.role === 'admin') {
-    return <AdminHomePage searchQuery={searchQuery} setSearchQuery={setSearchQuery} />;
+    return <AdminHomePage setSearchCatalog={setSearchCatalog} />;
   }
 
-  return <UserHomePage searchQuery={searchQuery} setSearchQuery={setSearchQuery} />;
+  return <UserHomePage setSearchCatalog={setSearchCatalog} />;
 }

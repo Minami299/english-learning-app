@@ -1,142 +1,115 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppButton from '../../../components/AppButton';
 import { COLORS } from '../../../constants/colors';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { fetchUserHomeData, joinClassByCode } from '../services/topicService';
 
-const STUDY_MODES = [
-  {
-    key: 'flashcards',
-    label: 'Flashcards',
-    icon: (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="2" y="5" width="20" height="14" rx="2" />
-        <line x1="2" y1="10" x2="22" y2="10" />
-      </svg>
-    ),
-  },
-  {
-    key: 'learn',
-    label: 'Learn',
-    icon: (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-      </svg>
-    ),
-  },
-  {
-    key: 'test',
-    label: 'Test',
-    icon: (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-        <polyline points="14 2 14 8 20 8" />
-        <polyline points="9 15 11 17 15 13" />
-      </svg>
-    ),
-  },
-  {
-    key: 'match',
-    label: 'Match',
-    icon: (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="3" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="14" width="7" height="7" rx="1.5" />
-        <rect x="3" y="14" width="7" height="7" rx="1.5" />
-      </svg>
-    ),
-  },
-];
-
-const VISIBILITY_LABELS = {
-  public: 'Công khai',
-  private: 'Riêng tư',
-  class: 'Lớp học',
-};
-
-const LEITNER_BOXES = [
-  { n: 1, fill: '#EAECF8', border: '#C5CBF0', text: '#1F2BB8', label: '1 ngày' },
-  { n: 2, fill: '#D3D9F4', border: '#A3B0E8', text: '#1A249E', label: '2 ngày' },
-  { n: 3, fill: '#ABB6EC', border: '#7B8CE0', text: '#131B7A', label: '4 ngày' },
-  { n: 4, fill: '#6878D4', border: '#4657C2', text: '#FFFFFF', label: '7 ngày' },
-  { n: 5, fill: '#1F2BB8', border: '#161F8A', text: '#FFFFFF', label: 'Vững' },
-];
-
-function StudySetCard({ set }) {
-  const langPair =
-    set.term_lang && set.def_lang
-      ? `${set.term_lang.toUpperCase()} · ${set.def_lang.toUpperCase()}`
-      : null;
-
+function FannedCardsIllustration() {
   return (
-    <div className="ql-set-card" role="article">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-          <span
-            style={{
-              padding: '3px 9px',
-              borderRadius: '8px',
-              fontSize: '12px',
-              fontWeight: 600,
-              backgroundColor: COLORS.inkSoft,
-              color: COLORS.ink,
-            }}
-          >
-            {set.cardCount ?? 0} thuật ngữ
-          </span>
-          <span
-            style={{
-              fontSize: '12px',
-              color: COLORS.muted,
-            }}
-          >
-            {VISIBILITY_LABELS[set.visibility] || set.visibility}
-          </span>
-        </div>
+    <svg
+      width="148"
+      height="104"
+      viewBox="0 0 148 104"
+      fill="none"
+      aria-hidden="true"
+      style={{ flexShrink: 0 }}
+    >
+      <rect
+        x="14"
+        y="30"
+        width="56"
+        height="68"
+        rx="10"
+        transform="rotate(-14 14 30)"
+        fill="#F6F7FB"
+        stroke="#C7CEFF"
+        strokeWidth="1.5"
+      />
+      <rect
+        x="48"
+        y="18"
+        width="58"
+        height="72"
+        rx="10"
+        transform="rotate(-4 48 18)"
+        fill="#EEF0FF"
+        stroke="#4255FF"
+        strokeWidth="1.5"
+      />
+      <rect
+        x="78"
+        y="12"
+        width="60"
+        height="76"
+        rx="10"
+        transform="rotate(7 78 12)"
+        fill="#FFFFFF"
+        stroke="#18A974"
+        strokeWidth="1.8"
+      />
+      <circle cx="104" cy="52" r="11" fill="#18A974" />
+      <path
+        d="M99.5 52.2L102.6 55.3L109 48.9"
+        stroke="#FFFFFF"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
-        <div style={{ fontSize: '16px', fontWeight: 600, color: COLORS.graphite, lineHeight: '23px' }}>
-          {set.title}
-        </div>
-        {set.description ? (
-          <div
-            style={{
-              fontSize: '13px',
-              color: COLORS.muted,
-              lineHeight: '19px',
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
-            }}
-          >
-            {set.description}
-          </div>
-        ) : null}
-      </div>
-
-      <div
-        style={{
-          paddingTop: '10px',
-          borderTop: `1px solid ${COLORS.paper}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          fontSize: '12px',
-          color: COLORS.muted,
-        }}
-      >
-        <span>@{set.owner?.username || 'tacgia'}</span>
-        {langPair ? <span>{langPair}</span> : null}
-      </div>
+function FlashcardRowIcon() {
+  return (
+    <div className="ql-recent-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="5" width="16" height="14" rx="2" />
+        <path d="M22 7v10a2 2 0 0 1-2 2H6" />
+      </svg>
     </div>
   );
 }
 
-export default function UserHomePage({ searchQuery = '', setSearchQuery }) {
-  const { user, profile } = useAuthStore();
+function RecentSetRow({ set }) {
+  const author = set.owner?.username || 'user';
+  return (
+    <button type="button" className="ql-recent-row">
+      <FlashcardRowIcon />
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <div
+          style={{
+            fontSize: '15px',
+            fontWeight: 600,
+            color: COLORS.graphite,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {set.title}
+        </div>
+        <div
+          style={{
+            fontSize: '13px',
+            color: COLORS.muted,
+            marginTop: '2px',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {set.cardCount ?? 0} thẻ · bởi @{author}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+export default function UserHomePage({ setSearchCatalog }) {
+  const { user } = useAuthStore();
+  const trackRef = useRef(null);
   const [loading, setLoading] = useState(true);
+  const [activeSlide, setActiveSlide] = useState(0);
   const [data, setData] = useState({
     ownedSets: [],
     publicSets: [],
@@ -179,25 +152,81 @@ export default function UserHomePage({ searchQuery = '', setSearchQuery }) {
     loadData();
   }, [loadData]);
 
-  const q = searchQuery.trim().toLowerCase();
+  // Register study sets and classes into topbar search dropdown
+  useEffect(() => {
+    if (!setSearchCatalog) return;
+    const seen = new Set();
+    const items = [];
 
-  const filteredOwned = useMemo(() => {
-    if (!q) return data.ownedSets;
-    return data.ownedSets.filter(
-      (s) =>
-        s.title?.toLowerCase().includes(q) ||
-        s.description?.toLowerCase().includes(q)
-    );
-  }, [data.ownedSets, q]);
+    for (const s of [...data.ownedSets, ...data.publicSets]) {
+      if (!s?.id || seen.has(`set-${s.id}`)) continue;
+      seen.add(`set-${s.id}`);
+      items.push({
+        id: `set-${s.id}`,
+        type: 'set',
+        title: s.title,
+        subtitle: s.owner?.username || 'user',
+        meta: `${s.cardCount ?? 0} thuật ngữ`,
+        description: s.description || '',
+        anchor: 'sets-section',
+      });
+    }
 
-  const filteredPublic = useMemo(() => {
-    if (!q) return data.publicSets;
-    return data.publicSets.filter(
-      (s) =>
-        s.title?.toLowerCase().includes(q) ||
-        s.description?.toLowerCase().includes(q)
-    );
-  }, [data.publicSets, q]);
+    for (const c of [...data.managedClasses, ...data.joinedClasses]) {
+      if (!c?.id || seen.has(`class-${c.id}`)) continue;
+      seen.add(`class-${c.id}`);
+      items.push({
+        id: `class-${c.id}`,
+        type: 'class',
+        title: c.name,
+        subtitle: c.profiles?.display_name || c.profiles?.username || 'Lớp học',
+        meta: c.join_code ? `Mã ${c.join_code}` : 'Lớp học',
+        description: c.description || '',
+        anchor: 'classes-section',
+      });
+    }
+
+    setSearchCatalog(items);
+  }, [data.ownedSets, data.publicSets, data.managedClasses, data.joinedClasses, setSearchCatalog]);
+
+  // Build Jump-back-in cards from user's owned sets first, then public sets
+  const jumpBackSets = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    const sessionBySet = new Map();
+
+    for (const s of data.recentSessions || []) {
+      if (s.set_id && !sessionBySet.has(s.set_id)) {
+        sessionBySet.set(s.set_id, s);
+      }
+    }
+
+    for (const item of [...data.ownedSets, ...data.publicSets]) {
+      if (!item?.id || seen.has(item.id)) continue;
+      seen.add(item.id);
+      const sess = sessionBySet.get(item.id);
+      const total = item.cardCount ?? sess?.total_cards ?? 0;
+      const done = sess?.correct_count ?? 0;
+      list.push({
+        ...item,
+        completedCount: Math.min(done, total),
+        totalCards: total,
+      });
+      if (list.length >= 6) break;
+    }
+
+    return list;
+  }, [data.ownedSets, data.publicSets, data.recentSessions]);
+
+  const handleNextSlide = () => {
+    if (!trackRef.current || jumpBackSets.length <= 1) return;
+    const nextIdx = (activeSlide + 1) % jumpBackSets.length;
+    setActiveSlide(nextIdx);
+    trackRef.current.scrollTo({
+      left: nextIdx * 476,
+      behavior: 'smooth',
+    });
+  };
 
   const handleJoinClass = async (e) => {
     e.preventDefault();
@@ -223,123 +252,180 @@ export default function UserHomePage({ searchQuery = '', setSearchQuery }) {
 
   return (
     <>
-      {/* Hero Jump-back-in Banner (Quizlet /latest style) */}
-      <section className="ht-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
-          <div>
-            <h1 className="font-display" style={{ margin: 0, fontSize: '28px', lineHeight: '36px', color: COLORS.graphite }}>
-              Chào {profile?.display_name || 'bạn'}
-            </h1>
-            <p style={{ margin: '6px 0 0', fontSize: '15px', color: COLORS.muted }}>
-              {data.dueCount > 0
-                ? `Bạn có ${data.dueCount} thẻ đến hạn ôn tập hôm nay trong 5 hộp Leitner.`
-                : 'Chưa có thẻ nào đến hạn ôn. Hãy chọn một bộ thẻ hoặc tạo bộ thẻ mới để bắt đầu học.'}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <AppButton
-              title={data.dueCount > 0 ? 'Bắt đầu ôn tập' : 'Tạo bộ thẻ mới'}
-              fullWidth={false}
-              onClick={() => {}}
-            />
-            <AppButton
-              title="Tạo lớp học"
-              variant="secondary"
-              fullWidth={false}
-              onClick={() => {}}
-            />
-          </div>
+      {/* 1. Jump back in (Quizlet /latest Light Mode Carousel) */}
+      <section id="jump-section" className="ql-section">
+        <div className="ql-section-head">
+          <h1 className="ql-section-title">Tiếp tục học</h1>
+          {data.dueCount > 0 ? (
+            <span style={{ fontSize: '13px', fontWeight: 600, color: COLORS.ink }}>
+              {data.dueCount} thẻ đến hạn ôn tập
+            </span>
+          ) : null}
         </div>
 
-        {/* 4 Quizlet study modes from db.md study_mode enum */}
-        <div className="ql-mode-grid">
-          {STUDY_MODES.map((m) => (
-            <button key={m.key} type="button" className="ql-mode-pill">
-              <span style={{ color: COLORS.ink, display: 'inline-flex' }}>{m.icon}</span>
-              <span>{m.label}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* 5 Leitner Boxes Progress Bar */}
-        <div style={{ borderTop: `1px solid ${COLORS.paper}`, paddingTop: '18px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: COLORS.graphite }}>
-              Tiến độ 5 hộp Leitner
-            </span>
-            <span style={{ fontSize: '13px', color: COLORS.muted }}>
-              {data.totalTrackedCards} thẻ đang theo dõi
-            </span>
+        {loading ? (
+          <div className="ql-jump-card" style={{ width: '100%' }}>
+            <div style={{ fontSize: '14px', color: COLORS.muted }}>
+              Đang tải dữ liệu học tập...
+            </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '10px' }}>
-            {LEITNER_BOXES.map((b, idx) => (
-              <div
-                key={b.n}
-                style={{
-                  borderRadius: '12px',
-                  padding: '10px 8px',
-                  backgroundColor: b.fill,
-                  border: `1.5px solid ${b.border}`,
-                  color: b.text,
-                  textAlign: 'center',
-                }}
-              >
-                <div className="font-display" style={{ fontSize: '20px', lineHeight: '24px' }}>
-                  {data.boxCounts[idx] ?? 0}
-                </div>
-                <div style={{ fontSize: '12px', marginTop: '2px', opacity: 0.9 }}>
-                  Hộp {b.n} · {b.label}
-                </div>
+        ) : jumpBackSets.length === 0 ? (
+          <div className="ql-jump-card" style={{ width: '100%', flex: '1 1 auto' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: '460px' }}>
+              <div style={{ fontSize: '18px', fontWeight: 700, color: COLORS.graphite }}>
+                Chưa có bộ thẻ nào để tiếp tục
               </div>
-            ))}
+              <div style={{ fontSize: '14px', color: COLORS.muted }}>
+                Tạo bộ thẻ đầu tiên để bắt đầu học Flashcards, làm bài kiểm tra hoặc chơi Ghép thẻ.
+              </div>
+              <div>
+                <AppButton
+                  title="Tạo bộ thẻ mới"
+                  fullWidth={false}
+                  style={{ minHeight: '40px', padding: '8px 20px' }}
+                  onClick={() => {}}
+                />
+              </div>
+            </div>
+            <FannedCardsIllustration />
           </div>
-        </div>
+        ) : (
+          <div className="ql-carousel-wrap">
+            <div ref={trackRef} className="ql-carousel-track">
+              {jumpBackSets.map((set) => {
+                const percent =
+                  set.totalCards > 0
+                    ? Math.round((set.completedCount / set.totalCards) * 100)
+                    : 0;
+
+                return (
+                  <article key={set.id} className="ql-jump-card">
+                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                      <div
+                        style={{
+                          fontSize: '18px',
+                          fontWeight: 700,
+                          color: COLORS.graphite,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {set.title}
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div
+                          style={{
+                            width: '100%',
+                            height: '8px',
+                            borderRadius: '999px',
+                            backgroundColor: COLORS.surfaceSubtle,
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${percent}%`,
+                              height: '100%',
+                              borderRadius: '999px',
+                              backgroundColor: COLORS.ink,
+                              transition: 'width 220ms ease',
+                            }}
+                          />
+                        </div>
+                        <div style={{ fontSize: '13px', color: COLORS.muted }}>
+                          {set.completedCount}/{set.totalCards} thẻ đã hoàn thành
+                        </div>
+                      </div>
+
+                      <div>
+                        <button
+                          type="button"
+                          className="ht-btn ht-btn-primary"
+                          style={{ minHeight: '38px', padding: '8px 22px', fontSize: '14px' }}
+                        >
+                          Tiếp tục
+                        </button>
+                      </div>
+                    </div>
+
+                    <FannedCardsIllustration />
+                  </article>
+                );
+              })}
+            </div>
+
+            {jumpBackSets.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  aria-label="Xem bộ thẻ tiếp theo"
+                  onClick={handleNextSlide}
+                  className="ql-carousel-next"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginTop: '12px' }}>
+                  {jumpBackSets.map((s, idx) => (
+                    <span
+                      key={s.id}
+                      style={{
+                        width: idx === activeSlide ? '16px' : '6px',
+                        height: '6px',
+                        borderRadius: '999px',
+                        backgroundColor: idx === activeSlide ? COLORS.ink : COLORS.borderStrong,
+                        transition: 'width 180ms ease, background-color 180ms ease',
+                      }}
+                    />
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+        )}
       </section>
 
-      {/* Section: Recents / My Study Sets */}
+      {/* 2. Recents (Quizlet 2-column compact row grid) */}
       <section id="sets-section" className="ql-section">
         <div className="ql-section-head">
-          <h2 className="ql-section-title">
-            {q ? `Kết quả trong thư viện của bạn (${filteredOwned.length})` : 'Gần đây và Bộ thẻ của bạn'}
-          </h2>
+          <h2 className="ql-section-title">Gần đây</h2>
           <span style={{ fontSize: '13px', color: COLORS.muted }}>
             {data.ownedSets.length} bộ thẻ
           </span>
         </div>
 
         {loading ? (
-          <div className="ht-card" style={{ padding: '24px', color: COLORS.muted, fontSize: '14px' }}>
-            Đang tải bộ thẻ của bạn...
-          </div>
-        ) : filteredOwned.length === 0 ? (
-          <div className="ht-card" style={{ padding: '22px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-            <div style={{ fontSize: '14px', color: COLORS.muted }}>
-              {q
-                ? `Không tìm thấy bộ thẻ nào khớp với "${searchQuery}". Thử tìm từ khóa ngắn hơn hoặc xóa bộ lọc.`
-                : 'Bạn chưa tạo bộ thẻ nào. Tạo bộ thẻ đầu tiên để lưu thuật ngữ và luyện Flashcards, Learn, Test, Match.'}
-            </div>
-            {q ? (
-              <button type="button" className="ql-chip-btn" onClick={() => setSearchQuery?.('')}>
-                Xóa tìm kiếm
-              </button>
-            ) : null}
+          <div style={{ fontSize: '14px', color: COLORS.muted }}>Đang tải bộ thẻ của bạn...</div>
+        ) : data.ownedSets.length === 0 ? (
+          <div
+            className="ht-card"
+            style={{
+              padding: '18px 20px',
+              fontSize: '14px',
+              color: COLORS.muted,
+            }}
+          >
+            Bạn chưa có bộ thẻ nào trong thư viện cá nhân.
           </div>
         ) : (
-          <div className="ql-set-grid">
-            {filteredOwned.map((set) => (
-              <StudySetCard key={set.id} set={set} />
+          <div className="ql-recents-grid">
+            {data.ownedSets.map((set) => (
+              <RecentSetRow key={set.id} set={set} />
             ))}
           </div>
         )}
       </section>
 
-      {/* Section: Classes (Managed + Joined) + Quick Join by 6-char Code */}
+      {/* 3. Classes (Managed + Joined + Join by 6-char Code) */}
       <section id="classes-section" className="ql-section">
         <div className="ql-section-head">
-          <h2 className="ql-section-title">Lớp học của tôi</h2>
+          <h2 className="ql-section-title">Lớp học của bạn</h2>
           <span style={{ fontSize: '13px', color: COLORS.muted }}>
-            {data.managedClasses.length} lớp tự tạo · {data.joinedClasses.length} lớp đã tham gia
+            {data.managedClasses.length} lớp quản lý · {data.joinedClasses.length} lớp tham gia
           </span>
         </div>
 
@@ -347,7 +433,7 @@ export default function UserHomePage({ searchQuery = '', setSearchQuery }) {
           <div className="ht-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {data.managedClasses.length === 0 && data.joinedClasses.length === 0 ? (
               <div style={{ fontSize: '14px', color: COLORS.muted }}>
-                Bạn chưa tạo hoặc tham gia lớp học nào. Tạo lớp riêng hoặc nhập mã 6 ký tự bên cạnh để tham gia.
+                Bạn chưa tham gia lớp học nào. Nhập mã 6 ký tự bên cạnh để vào lớp.
               </div>
             ) : (
               <>
@@ -356,7 +442,7 @@ export default function UserHomePage({ searchQuery = '', setSearchQuery }) {
                     key={`own-${cls.id}`}
                     style={{
                       paddingTop: idx > 0 ? '12px' : 0,
-                      borderTop: idx > 0 ? `1px solid ${COLORS.paper}` : 'none',
+                      borderTop: idx > 0 ? `1px solid ${COLORS.border}` : 'none',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -403,7 +489,7 @@ export default function UserHomePage({ searchQuery = '', setSearchQuery }) {
                       paddingTop: data.managedClasses.length > 0 || idx > 0 ? '12px' : 0,
                       borderTop:
                         data.managedClasses.length > 0 || idx > 0
-                          ? `1px solid ${COLORS.paper}`
+                          ? `1px solid ${COLORS.border}`
                           : 'none',
                       display: 'flex',
                       alignItems: 'center',
@@ -425,7 +511,8 @@ export default function UserHomePage({ searchQuery = '', setSearchQuery }) {
                         borderRadius: '8px',
                         fontSize: '12px',
                         fontWeight: 600,
-                        backgroundColor: COLORS.paper,
+                        backgroundColor: COLORS.surfaceSubtle,
+                        border: `1px solid ${COLORS.border}`,
                         color: COLORS.graphite,
                         fontFamily: 'monospace',
                       }}
@@ -444,7 +531,7 @@ export default function UserHomePage({ searchQuery = '', setSearchQuery }) {
                 Tham gia lớp bằng mã
               </div>
               <div style={{ fontSize: '13px', color: COLORS.muted, marginTop: '2px' }}>
-                Nhập mã 6 ký tự do giáo viên gửi (ví dụ: A1B2C3)
+                Nhập mã 6 ký tự của lớp học
               </div>
             </div>
 
@@ -466,7 +553,7 @@ export default function UserHomePage({ searchQuery = '', setSearchQuery }) {
                 title="Tham gia"
                 fullWidth={false}
                 loading={joining}
-                style={{ minHeight: '48px', whiteSpace: 'nowrap' }}
+                style={{ minHeight: '46px', whiteSpace: 'nowrap' }}
               />
             </div>
 
@@ -483,29 +570,23 @@ export default function UserHomePage({ searchQuery = '', setSearchQuery }) {
         </div>
       </section>
 
-      {/* Section: Discover Public Sets */}
-      <section className="ql-section">
-        <div className="ql-section-head">
-          <h2 className="ql-section-title">Khám phá bộ thẻ công khai</h2>
-          <span style={{ fontSize: '13px', color: COLORS.muted }}>
-            {filteredPublic.length} bộ thẻ khả dụng
-          </span>
-        </div>
-
-        {filteredPublic.length === 0 ? (
-          <div className="ht-card" style={{ padding: '22px', fontSize: '14px', color: COLORS.muted }}>
-            {q
-              ? `Không có bộ thẻ công khai nào khớp với "${searchQuery}". Thử từ khóa khác hoặc tạo bộ thẻ của riêng bạn.`
-              : 'Chưa có bộ thẻ công khai nào được chia sẻ trên hệ thống.'}
+      {/* 4. Public Study Sets */}
+      {data.publicSets.length > 0 ? (
+        <section className="ql-section">
+          <div className="ql-section-head">
+            <h2 className="ql-section-title">Khám phá bộ thẻ công khai</h2>
+            <span style={{ fontSize: '13px', color: COLORS.muted }}>
+              {data.publicSets.length} bộ thẻ
+            </span>
           </div>
-        ) : (
-          <div className="ql-set-grid">
-            {filteredPublic.map((set) => (
-              <StudySetCard key={set.id} set={set} />
+
+          <div className="ql-recents-grid">
+            {data.publicSets.map((set) => (
+              <RecentSetRow key={set.id} set={set} />
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      ) : null}
     </>
   );
 }

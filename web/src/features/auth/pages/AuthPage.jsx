@@ -272,6 +272,8 @@ function EditorialShowcase() {
 }
 
 export default function AuthPage() {
+  const setAuthData = useAuthStore((state) => state.setAuthData);
+
   const [mode, setMode] = useState('login'); // 'login' | 'register' | 'forgot'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -318,14 +320,17 @@ export default function AuthPage() {
     setLoading(true);
     try {
       if (mode === 'login') {
-        await signInWithEmail(email, password);
+        const result = await signInWithEmail(email, password);
+        setAuthData(result);
       } else if (mode === 'register') {
-        const data = await signUpWithEmail({
+        const result = await signUpWithEmail({
           email,
           password,
           displayName,
         });
-        if (!data?.session) {
+        if (result?.session) {
+          setAuthData(result);
+        } else {
           setMode('login');
           setPassword('');
           setNotice(
@@ -339,7 +344,11 @@ export default function AuthPage() {
         );
       }
     } catch (error) {
-      setFormError(mapAuthError(error?.message, mode));
+      if (String(error?.message || '').includes('Không kết nối được máy chủ Backend')) {
+        setFormError(error.message);
+      } else {
+        setFormError(mapAuthError(error?.message, mode));
+      }
     } finally {
       setLoading(false);
     }

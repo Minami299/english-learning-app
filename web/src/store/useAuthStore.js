@@ -1,22 +1,33 @@
 import { create } from 'zustand';
-import { fetchMyProfile } from '../features/auth/services/authService';
-import { supabase } from '../lib/supabase';
+import {
+  fetchCurrentSession,
+  signOut as apiSignOut,
+} from '../features/auth/services/authService';
+import {
+  clearStoredSession,
+  getStoredSession,
+  saveStoredSession,
+} from '../lib/apiClient';
 
-let authSubscription = null;
+function parseRecoveryHash() {
+  if (typeof window === 'undefined' || !window.location.hash) return null;
+  const hash = window.location.hash.replace(/^#/, '');
+  const params = new URLSearchParams(hash);
+  const accessToken = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  const type = params.get('type');
 
-function buildFallbackProfile(user) {
-  if (!user) return null;
-  const emailPrefix = (user.email || 'user').split('@')[0];
-  return {
-    id: user.id,
-    username: user.user_metadata?.username || emailPrefix,
-    display_name: user.user_metadata?.full_name || emailPrefix,
-    avatar_url: user.user_metadata?.avatar_url || null,
-    role: 'user',
-  };
+  if (accessToken && type === 'recovery') {
+    return {
+      access_token: accessToken,
+      refresh_token: refreshToken || null,
+      expires_at: null,
+    };
+  }
+  return null;
 }
 
-export const useAuthStore = create((set, get) => ({
+export const useAuthStore = create((set) => ({
   session: null,
   user: null,
   profile: null,
@@ -24,76 +35,101 @@ export const useAuthStore = create((set, get) => ({
   isRecoveryMode: false,
   isInitialized: false,
 
-  refreshProfile: async (userObj) => {
-    const targetUser = userObj || get().user;
-    if (!targetUser?.id) {
-      set({ profile: null, profileLoading: false });
-      return null;
+  setAuthData: ({ session, user, profile }) => {
+    if (session) {
+      saveStoredSession(session);
     }
-
-    set({ profileLoading: true });
-    try {
-      const profile = await fetchMyProfile(targetUser.id);
-      const resolved = profile || buildFallbackProfile(targetUser);
-      set({ profile: resolved, profileLoading: false });
-      return resolved;
-    } catch {
-      const fallback = buildFallbackProfile(targetUser);
-      set({ profile: fallback, profileLoading: false });
-      return fallback;
-    }
+    set({
+      session: session ?? null,
+      user: user ?? null,
+      profile: profile ?? null,
+      isRecoveryMode: false,
+      isInitialized: true,
+    });
   },
 
   setRecoveryMode: (value) => set({ isRecoveryMode: Boolean(value) }),
 
   initAuth: async () => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    const user = session?.user ?? null;
-    set({ session, user });
-
-    if (user) {
-      await get().refreshProfile(user);
-    }
-
-    set({ isInitialized: true });
-
-    if (authSubscription) {
-      authSubscription.unsubscribe();
-    }
-
-    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      const nextUser = nextSession?.user ?? null;
-      const recovery =
-        event === 'PASSWORD_RECOVERY'
-          ? true
-          : event === 'SIGNED_OUT'
-          ? false
-          : get().isRecoveryMode;
-
-      set({
-        session: nextSession,
-        user: nextUser,
-        isRecoveryMode: recovery,
-      });
-
-      if (nextUser) {
-        get().refreshProfile(nextUser);
-      } else {
-        set({ profile: null });
+    // 1. Detect Supabase password recovery link hash (#access_token=...&type=recovery)
+    const recoverySession = parseRecoveryHash();
+    if (recoverySession) {
+      saveStoredSession(recoverySession);
+      window.history.replaceState(null, '', window.location.pathname);
+      try {
+        const me = await fetchCurrentSession();
+        set({
+          session: recoverySession,
+          user: me?.user ?? null,
+          profile: me?.profile ?? null,
+          isRecoveryMode: true,
+          isInitialized: true,
+        });
+        return;
+      } catch {
+        clearStoredSession();
+        set({
+          session: null,
+          user: null,
+          profile: null,
+          isRecoveryMode: false,
+          isInitialized: true,
+        });
+        return;
       }
-    });
+    }
 
-    authSubscription = data?.subscription || null;
+    // 2. Restore existing session by validating against Backend GET /api/auth/me
+    const stored = getStoredSession();
+    if (!stored?.access_token) {
+      set({
+        session: null,
+        user: null,
+        profile: null,
+        isInitialized: true,
+      });
+      return;
+    }
+
+    set({ profileLoading: true });
+    try {
+      const me = await fetchCurrentSession();
+      set({
+        session: getStoredSession() || stored,
+        user: me?.user ?? null,
+        profile: me?.profile ?? null,
+        profileLoading: false,
+        isInitialized: true,
+      });
+    } catch {
+      clearStoredSession();
+      set({
+        session: null,
+        user: null,
+        profile: null,
+        profileLoading: false,
+        isInitialized: true,
+      });
+    }
   },
 
-  clearAuth: () =>
+  logout: async () => {
+    await apiSignOut();
     set({
       session: null,
       user: null,
       profile: null,
       isRecoveryMode: false,
-    }),
+    });
+  },
+
+  clearAuth: () => {
+    clearStoredSession();
+    set({
+      session: null,
+      user: null,
+      profile: null,
+      isRecoveryMode: false,
+    });
+  },
 }));

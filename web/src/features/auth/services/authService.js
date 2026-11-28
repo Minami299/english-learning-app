@@ -1,31 +1,20 @@
-import { supabase } from '../../../lib/supabase';
+import apiClient, { clearStoredSession } from '../../../lib/apiClient';
 
 export async function signInWithEmail(email, password) {
-  const { data, error } = await supabase.auth.signInWithPassword({
+  const res = await apiClient.post('/auth/login', {
     email: email.trim(),
     password,
   });
-  if (error) throw error;
-  return data;
+  return res.data;
 }
 
-/**
- * Registers a new user via Supabase Auth.
- * Passes full_name into raw_user_meta_data so trigger handle_new_user()
- * creates public.profiles with role = 'user'.
- */
 export async function signUpWithEmail({ email, password, displayName }) {
-  const { data, error } = await supabase.auth.signUp({
+  const res = await apiClient.post('/auth/register', {
     email: email.trim(),
     password,
-    options: {
-      data: {
-        full_name: displayName.trim(),
-      },
-    },
+    displayName: displayName.trim(),
   });
-  if (error) throw error;
-  return data;
+  return res.data;
 }
 
 export async function requestPasswordReset(email, redirectTo) {
@@ -35,35 +24,31 @@ export async function requestPasswordReset(email, redirectTo) {
       ? `${window.location.origin}/reset-password`
       : undefined);
 
-  const { data, error } = await supabase.auth.resetPasswordForEmail(
-    email.trim(),
-    targetUrl ? { redirectTo: targetUrl } : undefined
-  );
-  if (error) throw error;
-  return data;
+  const res = await apiClient.post('/auth/forgot-password', {
+    email: email.trim(),
+    redirectTo: targetUrl,
+  });
+  return res.data;
 }
 
 export async function updatePassword(newPassword) {
-  const { data, error } = await supabase.auth.updateUser({
-    password: newPassword,
+  const res = await apiClient.post('/auth/reset-password', {
+    newPassword,
   });
-  if (error) throw error;
-  return data;
+  return res.data;
 }
 
-export async function fetchMyProfile(userId) {
-  if (!userId) return null;
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, username, display_name, avatar_url, role, created_at, updated_at')
-    .eq('id', userId)
-    .maybeSingle();
-
-  if (error) throw error;
-  return data;
+export async function fetchCurrentSession() {
+  const res = await apiClient.get('/auth/me');
+  return res.data;
 }
 
 export async function signOut() {
-  const { error } = await supabase.auth.signOut();
-  if (error) throw error;
+  try {
+    await apiClient.post('/auth/logout');
+  } catch {
+    // Always clear local session even if backend is offline
+  } finally {
+    clearStoredSession();
+  }
 }

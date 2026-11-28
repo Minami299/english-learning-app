@@ -21,7 +21,7 @@ function formatDateShort(iso) {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 }
 
-export default function AdminHomePage({ searchQuery = '' }) {
+export default function AdminHomePage({ setSearchCatalog }) {
   const { user, profile } = useAuthStore();
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState('all');
@@ -57,27 +57,37 @@ export default function AdminHomePage({ searchQuery = '' }) {
     loadData();
   }, [loadData]);
 
-  const q = searchQuery.trim().toLowerCase();
+  // Register sets and users into topbar search dropdown
+  useEffect(() => {
+    if (!setSearchCatalog) return;
+    const items = [
+      ...data.sets.map((s) => ({
+        id: `set-${s.id}`,
+        type: 'set',
+        title: s.title,
+        subtitle: s.owner?.username || 'user',
+        meta: s.is_hidden ? 'Đang ẩn' : 'Hiển thị',
+        description: s.visibility || '',
+        anchor: 'reports-section',
+      })),
+      ...data.users.map((u) => ({
+        id: `user-${u.id}`,
+        type: 'user',
+        title: u.display_name || u.username,
+        subtitle: `@${u.username}`,
+        meta: u.role === 'admin' ? 'Quản trị viên' : 'Người dùng',
+        description: '',
+        anchor: 'users-section',
+      })),
+    ];
+    setSearchCatalog(items);
+  }, [data.sets, data.users, setSearchCatalog]);
 
   const filteredUsers = useMemo(() => {
-    return data.users.filter((u) => {
-      const matchRole = roleFilter === 'all' || u.role === roleFilter;
-      const matchSearch =
-        !q ||
-        u.display_name?.toLowerCase().includes(q) ||
-        u.username?.toLowerCase().includes(q);
-      return matchRole && matchSearch;
-    });
-  }, [data.users, roleFilter, q]);
+    return data.users.filter((u) => roleFilter === 'all' || u.role === roleFilter);
+  }, [data.users, roleFilter]);
 
-  const filteredSets = useMemo(() => {
-    if (!q) return data.sets;
-    return data.sets.filter(
-      (s) =>
-        s.title?.toLowerCase().includes(q) ||
-        s.owner?.username?.toLowerCase().includes(q)
-    );
-  }, [data.sets, q]);
+  const filteredSets = data.sets;
 
   const handleResolveReport = async (report, { hideSet, status }) => {
     setBusyId(report.id);
@@ -171,21 +181,21 @@ export default function AdminHomePage({ searchQuery = '' }) {
         </div>
 
         <div className="ql-kpi-grid-4">
-          <div style={{ padding: '16px', borderRadius: '14px', backgroundColor: COLORS.paper, border: `1px solid ${COLORS.border}` }}>
+          <div style={{ padding: '16px', borderRadius: '14px', backgroundColor: COLORS.surfaceSubtle, border: `1px solid ${COLORS.border}` }}>
             <div style={{ fontSize: '13px', color: COLORS.muted }}>Tổng người dùng</div>
             <div className="font-display" style={{ fontSize: '28px', color: COLORS.graphite, marginTop: '4px' }}>
               {data.stats.totalUsers}
             </div>
           </div>
 
-          <div style={{ padding: '16px', borderRadius: '14px', backgroundColor: COLORS.paper, border: `1px solid ${COLORS.border}` }}>
+          <div style={{ padding: '16px', borderRadius: '14px', backgroundColor: COLORS.surfaceSubtle, border: `1px solid ${COLORS.border}` }}>
             <div style={{ fontSize: '13px', color: COLORS.muted }}>Tổng bộ thẻ học</div>
             <div className="font-display" style={{ fontSize: '28px', color: COLORS.ink, marginTop: '4px' }}>
               {data.stats.totalSets}
             </div>
           </div>
 
-          <div style={{ padding: '16px', borderRadius: '14px', backgroundColor: COLORS.paper, border: `1px solid ${COLORS.border}` }}>
+          <div style={{ padding: '16px', borderRadius: '14px', backgroundColor: COLORS.surfaceSubtle, border: `1px solid ${COLORS.border}` }}>
             <div style={{ fontSize: '13px', color: COLORS.muted }}>Lớp học đang hoạt động</div>
             <div className="font-display" style={{ fontSize: '28px', color: COLORS.graphite, marginTop: '4px' }}>
               {data.stats.totalClasses}
