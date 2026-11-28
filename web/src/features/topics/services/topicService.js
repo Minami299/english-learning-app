@@ -10,6 +10,11 @@ export async function joinClassByCode(code) {
   return res.data;
 }
 
+export async function createStudySet(payload) {
+  const res = await apiClient.post('/home/sets', payload);
+  return res.data;
+}
+
 export async function fetchAdminHomeData() {
   const res = await apiClient.get('/home/admin');
   return res.data;

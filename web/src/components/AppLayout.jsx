@@ -143,6 +143,7 @@ export default function AppLayout() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchCatalog, setSearchCatalog] = useState([]);
+  const [createSetModalOpen, setCreateSetModalOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -293,6 +294,8 @@ export default function AppLayout() {
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
           <input
+            id="global-search"
+            name="globalSearch"
             type="search"
             aria-label="Tìm kiếm"
             placeholder={searchPlaceholder}
@@ -438,9 +441,9 @@ export default function AppLayout() {
           {role !== 'admin' ? (
             <button
               type="button"
-              aria-label="Tạo bộ thẻ hoặc lớp học"
-              title="Tạo bộ thẻ học"
-              onClick={() => scrollToSection('sets-section')}
+              aria-label="Tạo bộ thẻ học mới"
+              title="Tạo bộ thẻ học mới"
+              onClick={() => setCreateSetModalOpen(true)}
               className="ql-plus-btn"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
@@ -529,7 +532,13 @@ export default function AppLayout() {
 
         <main className={`ql-main ${sidebarOpen ? '' : 'ql-main-expanded'}`}>
           <div className="ql-container">
-            <Outlet context={{ setSearchCatalog }} />
+            <Outlet
+              context={{
+                setSearchCatalog,
+                createSetModalOpen,
+                setCreateSetModalOpen,
+              }}
+            />
           </div>
         </main>
       </div>

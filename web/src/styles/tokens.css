@@ -464,6 +464,12 @@ select:focus-visible {
   color: #6b7285;
 }
 
+.ql-search-input::-webkit-search-cancel-button,
+.ql-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .ql-search-input:focus {
   outline: none;
   background-color: #ffffff;
@@ -863,6 +869,100 @@ select:focus-visible {
   cursor: pointer;
 }
 
+/* Create Study Set Modal */
+.ql-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background-color: rgba(26, 29, 40, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.ql-modal {
+  width: 100%;
+  max-width: 780px;
+  max-height: 90vh;
+  background-color: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(26, 29, 40, 0.18);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ql-modal-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: #ffffff;
+}
+
+.ql-modal-body {
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ql-modal-footer {
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: #ffffff;
+}
+
+.ql-create-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ql-card-editor-row {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ql-card-editor-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ql-textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 14px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--graphite);
+  font-size: 14px;
+  resize: vertical;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.ql-textarea:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: var(--focus-ring);
+}
+
 .app-mobile-tabbar {
   display: none;
 }
@@ -904,8 +1004,13 @@ select:focus-visible {
     display: none;
   }
   .ql-recents-grid,
-  .ql-kpi-grid-4 {
+  .ql-kpi-grid-4,
+  .ql-create-meta-grid,
+  .ql-card-editor-fields {
     grid-template-columns: 1fr;
+  }
+  .ql-modal-backdrop {
+    padding: 10px;
   }
   .app-mobile-tabbar {
     display: flex;

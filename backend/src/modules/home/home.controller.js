@@ -19,6 +19,15 @@ export async function joinClass(req, res, next) {
   }
 }
 
+export async function createStudySet(req, res, next) {
+  try {
+    const data = await homeService.createStudySet(req.user.id, req.body || {});
+    return sendSuccess(res, data, 'Tạo bộ thẻ học thành công', 201);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export async function getAdminHome(req, res, next) {
   try {
     const data = await homeService.getAdminHomeData();

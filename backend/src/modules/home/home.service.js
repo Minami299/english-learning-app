@@ -1,11 +1,13 @@
 import { supabaseAdmin } from '../../config/supabase.js';
 import {
+  CardModel,
   CardProgressModel,
   ClassMemberModel,
   ClassModel,
   ProfileModel,
   ReportModel,
   SET_VISIBILITIES,
+  SET_VISIBILITY_VALUES,
   StudySessionModel,
   StudySetModel,
   TABLES,
@@ -118,6 +120,79 @@ export async function joinClassByCode(userId, code) {
 
   await ClassMemberModel.addMember(cls.id, userId);
   return cls;
+}
+
+export async function createStudySet(userId, payload = {}) {
+  const title = typeof payload.title === 'string' ? payload.title.trim() : '';
+  if (!title || title.length > 200) {
+    const err = new Error('Tiêu đề bộ thẻ bắt buộc và không được vượt quá 200 ký tự.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const visibility = payload.visibility || SET_VISIBILITIES.PRIVATE;
+  if (!SET_VISIBILITY_VALUES.includes(visibility)) {
+    const err = new Error(`Quyền hiển thị phải thuộc: ${SET_VISIBILITY_VALUES.join(', ')}`);
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const rawCards = Array.isArray(payload.cards) ? payload.cards : [];
+  const normalizedCards = [];
+
+  for (let i = 0; i < rawCards.length; i += 1) {
+    const term = typeof rawCards[i]?.term === 'string' ? rawCards[i].term.trim() : '';
+    const definition =
+      typeof rawCards[i]?.definition === 'string' ? rawCards[i].definition.trim() : '';
+    const imageUrl =
+      typeof rawCards[i]?.image_url === 'string' && rawCards[i].image_url.trim()
+        ? rawCards[i].image_url.trim()
+        : null;
+
+    if (!term && !definition) {
+      continue;
+    }
+
+    if (!term || !definition) {
+      const err = new Error(`Thẻ số ${i + 1} cần nhập đủ cả Thuật ngữ và Định nghĩa.`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    normalizedCards.push({
+      term,
+      definition,
+      image_url: imageUrl,
+      position: normalizedCards.length,
+    });
+  }
+
+  if (normalizedCards.length === 0) {
+    const err = new Error('Bộ thẻ cần có ít nhất 1 thẻ hợp lệ (gồm Thuật ngữ và Định nghĩa).');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const createdSet = await StudySetModel.create({
+    owner_id: userId,
+    title,
+    description: payload.description || null,
+    term_lang: payload.term_lang || 'en',
+    def_lang: payload.def_lang || 'vi',
+    visibility,
+  });
+
+  try {
+    const createdCards = await CardModel.createMany(createdSet.id, normalizedCards);
+    return {
+      ...createdSet,
+      cards: createdCards,
+      cardCount: createdCards.length,
+    };
+  } catch (err) {
+    await StudySetModel.deleteById(createdSet.id).catch(() => {});
+    throw err;
+  }
 }
 
 export async function getAdminHomeData() {

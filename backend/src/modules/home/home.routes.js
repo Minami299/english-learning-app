@@ -8,6 +8,7 @@ router.use(requireAuth);
 
 // User endpoints
 router.get('/user', homeController.getUserHome);
+router.post('/sets', homeController.createStudySet);
 router.post('/classes/join', homeController.joinClass);
 
 // Admin endpoints

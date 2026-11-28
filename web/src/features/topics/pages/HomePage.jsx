@@ -8,7 +8,11 @@ import UserHomePage from './UserHomePage';
 export default function HomePage() {
   const { profile, profileLoading } = useAuthStore();
   const outletCtx = useOutletContext() || {};
-  const { setSearchCatalog } = outletCtx;
+  const {
+    setSearchCatalog,
+    createSetModalOpen = false,
+    setCreateSetModalOpen,
+  } = outletCtx;
 
   if (profileLoading && !profile) {
     return (
@@ -22,5 +26,11 @@ export default function HomePage() {
     return <AdminHomePage setSearchCatalog={setSearchCatalog} />;
   }
 
-  return <UserHomePage setSearchCatalog={setSearchCatalog} />;
+  return (
+    <UserHomePage
+      setSearchCatalog={setSearchCatalog}
+      createSetModalOpen={createSetModalOpen}
+      setCreateSetModalOpen={setCreateSetModalOpen}
+    />
+  );
 }
