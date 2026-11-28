@@ -7,13 +7,12 @@ let authSubscription = null;
 function buildFallbackProfile(user) {
   if (!user) return null;
   const emailPrefix = (user.email || 'user').split('@')[0];
-  const metaRole = user.user_metadata?.role === 'teacher' ? 'teacher' : 'user';
   return {
     id: user.id,
     username: user.user_metadata?.username || emailPrefix,
     display_name: user.user_metadata?.full_name || emailPrefix,
     avatar_url: user.user_metadata?.avatar_url || null,
-    role: metaRole,
+    role: 'user',
   };
 }
 

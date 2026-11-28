@@ -122,7 +122,7 @@ const MINI_LEITNER = [
 
 const SHOWCASE_BENEFITS = [
   '5 hộp Leitner tự động giãn cách lịch ôn theo trí nhớ',
-  'Hỗ trợ vai trò Học sinh, Giáo viên và quản lý lớp học',
+  'Tự tạo bộ thẻ, lớp học và chia sẻ mã tham gia nhanh chóng',
   'Đồng bộ dữ liệu xuyên suốt giữa Web và ứng dụng di động',
 ];
 
@@ -271,39 +271,11 @@ function EditorialShowcase() {
   );
 }
 
-const ROLE_OPTIONS = [
-  {
-    value: 'user',
-    label: 'Học sinh',
-    hint: 'Tạo bộ thẻ và tham gia lớp bằng mã',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-      </svg>
-    ),
-  },
-  {
-    value: 'teacher',
-    label: 'Giáo viên',
-    hint: 'Tạo lớp học và giao bộ thẻ cho lớp',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-      </svg>
-    ),
-  },
-];
-
 export default function AuthPage() {
   const [mode, setMode] = useState('login'); // 'login' | 'register' | 'forgot'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [role, setRole] = useState('user');
   const [showPassword, setShowPassword] = useState(false);
 
   const [errors, setErrors] = useState({});
@@ -352,7 +324,6 @@ export default function AuthPage() {
           email,
           password,
           displayName,
-          role,
         });
         if (!data?.session) {
           setMode('login');
@@ -472,73 +443,31 @@ export default function AuthPage() {
 
           <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {mode === 'register' ? (
-              <>
-                <div className="ht-field">
-                  <label htmlFor="auth-display-name" className="ht-label">
-                    Tên hiển thị
-                  </label>
-                  <div className="ht-input-shell">
-                    <span className="ht-input-icon" aria-hidden="true">
-                      <UserIcon />
-                    </span>
-                    <input
-                      id="auth-display-name"
-                      type="text"
-                      autoComplete="name"
-                      placeholder="Ví dụ: Nguyễn Minh"
-                      value={displayName}
-                      onChange={(e) => {
-                        setDisplayName(e.target.value);
-                        if (errors.displayName) setErrors((prev) => ({ ...prev, displayName: '' }));
-                      }}
-                      className={`ht-input ht-input-has-left ${errors.displayName ? 'ht-input-error' : ''}`}
-                    />
-                  </div>
-                  {errors.displayName ? (
-                    <span style={{ fontSize: '13px', color: COLORS.wrongText }}>{errors.displayName}</span>
-                  ) : null}
+              <div className="ht-field">
+                <label htmlFor="auth-display-name" className="ht-label">
+                  Tên hiển thị
+                </label>
+                <div className="ht-input-shell">
+                  <span className="ht-input-icon" aria-hidden="true">
+                    <UserIcon />
+                  </span>
+                  <input
+                    id="auth-display-name"
+                    type="text"
+                    autoComplete="name"
+                    placeholder="Ví dụ: Nguyễn Minh"
+                    value={displayName}
+                    onChange={(e) => {
+                      setDisplayName(e.target.value);
+                      if (errors.displayName) setErrors((prev) => ({ ...prev, displayName: '' }));
+                    }}
+                    className={`ht-input ht-input-has-left ${errors.displayName ? 'ht-input-error' : ''}`}
+                  />
                 </div>
-
-                <div className="ht-field">
-                  <span className="ht-label">Vai trò tài khoản</span>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                    {ROLE_OPTIONS.map((opt) => {
-                      const active = role === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => setRole(opt.value)}
-                          className={`role-card ${active ? 'role-card-active' : ''}`}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                            <span style={{ color: active ? COLORS.ink : COLORS.muted, display: 'inline-flex' }}>
-                              {opt.icon}
-                            </span>
-                            <span
-                              style={{
-                                width: '16px',
-                                height: '16px',
-                                borderRadius: '999px',
-                                border: active ? `5px solid ${COLORS.ink}` : `1.5px solid ${COLORS.borderStrong}`,
-                                backgroundColor: COLORS.surface,
-                              }}
-                            />
-                          </div>
-                          <div>
-                            <div style={{ fontSize: '14px', fontWeight: 600, color: active ? COLORS.ink : COLORS.graphite }}>
-                              {opt.label}
-                            </div>
-                            <div style={{ fontSize: '12px', lineHeight: '16px', color: COLORS.muted, marginTop: '2px' }}>
-                              {opt.hint}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
+                {errors.displayName ? (
+                  <span style={{ fontSize: '13px', color: COLORS.wrongText }}>{errors.displayName}</span>
+                ) : null}
+              </div>
             ) : null}
 
             <div className="ht-field">

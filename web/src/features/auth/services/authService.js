@@ -1,7 +1,5 @@
 import { supabase } from '../../../lib/supabase';
 
-export const ALLOWED_SIGNUP_ROLES = Object.freeze(['user', 'teacher']);
-
 export async function signInWithEmail(email, password) {
   const { data, error } = await supabase.auth.signInWithPassword({
     email: email.trim(),
@@ -13,23 +11,16 @@ export async function signInWithEmail(email, password) {
 
 /**
  * Registers a new user via Supabase Auth.
- * Passes full_name and role ('user' | 'teacher') into raw_user_meta_data
- * so the Postgres trigger handle_new_user() populates public.profiles.
+ * Passes full_name into raw_user_meta_data so trigger handle_new_user()
+ * creates public.profiles with role = 'user'.
  */
-export async function signUpWithEmail({
-  email,
-  password,
-  displayName,
-  role = 'user',
-}) {
-  const safeRole = role === 'teacher' ? 'teacher' : 'user';
+export async function signUpWithEmail({ email, password, displayName }) {
   const { data, error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
     options: {
       data: {
         full_name: displayName.trim(),
-        role: safeRole,
       },
     },
   });

@@ -34,7 +34,7 @@ drop type if exists public.set_visibility cascade;
 drop type if exists public.user_role cascade;
 
 -- ---------- 1. ENUM ----------
-create type public.user_role as enum ('user', 'teacher', 'admin');
+create type public.user_role as enum ('user', 'admin');
 create type public.set_visibility as enum ('public', 'private', 'class');
 create type public.study_mode as enum ('flashcards', 'learn', 'test', 'match');
 create type public.report_status as enum ('open', 'resolved', 'dismissed');
@@ -267,8 +267,7 @@ coalesce(new.raw_user_meta_data->>'username',
 split_part(new.email, '@', 1) || '_' || substr(new.id::text, 1, 4)),
 coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)),
 new.raw_user_meta_data->>'avatar_url',
-case when new.raw_user_meta_data->>'role' = 'teacher'
-then 'teacher'::public.user_role else 'user'::public.user_role end
+'user'::public.user_role
 );
 return new;
 end $$;
@@ -331,9 +330,7 @@ where s.id = set_id and (s.owner_id = auth.uid() or public.is_admin()))
 create policy "classes_select" on public.classes
 for select using (teacher_id = auth.uid() or public.is_class_member(id) or public.is_admin());
 create policy "classes_insert" on public.classes
-for insert with check (
-teacher_id = auth.uid() and public.get_my_role() in ('teacher', 'admin')
-);
+for insert with check (teacher_id = auth.uid());
 create policy "classes_update" on public.classes
 for update using (teacher_id = auth.uid() or public.is_admin());
 create policy "classes_delete" on public.classes

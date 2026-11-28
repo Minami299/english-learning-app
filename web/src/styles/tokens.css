@@ -533,3 +533,312 @@ input:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* =====================================================================
+ * QUIZLET /LATEST INSPIRED DASHBOARD SHELL & ROLE HOME COMPONENTS
+ * ===================================================================== */
+
+.ql-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--paper);
+}
+
+.ql-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 64px;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ql-search-wrap {
+  flex: 1;
+  max-width: 540px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ql-search-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 40px 0 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background-color: var(--paper);
+  color: var(--graphite);
+  font-size: 14px;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.ql-search-input::placeholder {
+  color: #6b7285;
+}
+
+.ql-search-input:focus {
+  outline: none;
+  background-color: var(--surface);
+  border-color: var(--ink);
+  box-shadow: var(--focus-ring);
+}
+
+.ql-body {
+  flex: 1;
+  display: flex;
+  min-height: calc(100vh - 64px);
+}
+
+.ql-sidebar {
+  width: 244px;
+  background-color: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: sticky;
+  top: 64px;
+  height: calc(100vh - 64px);
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+
+.ql-main {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 28px 56px;
+}
+
+.ql-container {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* Section Headers */
+.ql-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ql-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ql-section-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--graphite);
+}
+
+/* Grids */
+.ql-kpi-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ql-kpi-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ql-set-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ql-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+/* Quizlet-style Set Card */
+.ql-set-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.ql-set-card:hover {
+  border-color: var(--ink);
+  background-color: #fcfdff;
+}
+
+/* Mode Pills (Flashcards, Learn, Test, Match) */
+.ql-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ql-mode-pill {
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: var(--paper);
+  border: 1px solid var(--border);
+  color: var(--graphite);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+
+.ql-mode-pill:hover {
+  background-color: var(--ink-soft);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* Data Table */
+.ql-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.ql-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+
+.ql-table th {
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background-color: #f8f9fc;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.ql-table td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--paper);
+  color: var(--graphite);
+  vertical-align: middle;
+}
+
+.ql-table tr:last-child td {
+  border-bottom: none;
+}
+
+.ql-table tbody tr:hover td {
+  background-color: #fafbfe;
+}
+
+/* Filter Chips */
+.ql-chip-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.ql-chip-btn:hover:not(.ql-chip-active) {
+  border-color: var(--border-strong);
+  color: var(--graphite);
+}
+
+.ql-chip-active {
+  background-color: var(--ink-soft);
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ql-select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--graphite);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ql-select:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 1080px) {
+  .ql-set-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ql-kpi-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ql-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .ql-sidebar {
+    display: none;
+  }
+  .ql-topbar {
+    padding: 0 14px;
+    gap: 10px;
+  }
+  .ql-main {
+    padding: 18px 14px 92px;
+  }
+  .ql-set-grid,
+  .ql-kpi-grid-3,
+  .ql-kpi-grid-4 {
+    grid-template-columns: 1fr;
+  }
+  .ql-mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
